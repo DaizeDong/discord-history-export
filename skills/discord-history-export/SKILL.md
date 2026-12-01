@@ -3,31 +3,37 @@ name: discord-history-export
 description: "Export authorized Discord guild or channel history to verified HTML and JSON in private storage. Use for Discord history export, chat archives, or 导出 Discord 历史."
 ---
 
-# Discord history export
+# Discord History Export
 
 Use an authorized bot credential for a server the user administers or whose administrator has granted that bot access. For personal account data or Group DMs, use Discord's official Request my Data route. Only export the scope the user has authorized.
 
-## Local setup
+## Invariants
 
-The helper requires the `fleet_guards` package installed from the local fleet-guards checkout (`pip install -e "$(git config --get fleet.guards)"`). Read [reference/credential-transport.md](reference/credential-transport.md) for supported exporter evidence. Python 3.10+, Git and an existing DiscordChatExporter CLI executable are required. Do not download or install an exporter as part of an export request without the user's authorization.
+- DiscordChatExporter (DCE) owns the network export; this skill owns the local handoff. Keep authorization narrow, credentials local and completeness inspectable.
+- IDs define identity, names only help navigation. Preserve the exporter's ID folders, filenames and source bytes through organization so repeated titles stay separate and relative media links keep working.
+- An exit code is one piece of evidence. Completion also needs the requested formats, matching channel ID sets, valid local links and byte-level receipts. A failure keeps its artifacts and an actionable status; retries preserve earlier attempts.
+- Real archives and run history live only in a separate PRIVATE Git companion. Nothing real is written into this checkout.
+
+## Local Setup
+
+The helper requires the `fleet_guards` package installed from the local fleet-guards checkout (`pip install -e "$(git config --get fleet.guards)"`), Python 3.10+, Git and an existing DCE CLI executable. Read [reference/credential-transport.md](reference/credential-transport.md) for supported exporter evidence. Do not download or install an exporter as part of an export request without the user's authorization.
 
 Resolve the installed skill directory before invoking `scripts/export_history.py`. Paths in commands must be absolute when running from an unrelated current directory. The helper discovers the canonical source tree itself, including through an installed alias.
 
-Set `DISCORD_HISTORY_EXPORT_DATA_DIR` to exactly `<companion>/data` in a separate
-PRIVATE Git companion. Invalid or empty explicit selections fail; otherwise the
-shared resolver discovers storage. A missing child is created during execution,
-never during plan. Destinations are checked by path only (inside the companion
-worktree's `data/`, outside this checkout, no links or nested repositories) before
-credentials, exporter calls or writes. Normal and linked worktrees are supported.
-The standalone organizer uses `data/organized/<archive-id>/`; the runner uses
-`data/runs/<run-id>/`. Keep archives and history versioned in the PRIVATE companion.
-[DATA.md](../../DATA.md) is authoritative for the path checks, nested-repository
-policy, rechecks after exporter probes and read-only replay.
+Credentials are local references only: `env:VARIABLE_NAME` or `file:ABSOLUTE_PATH`. Never ask the user to paste a credential into a conversation. The helper reads the reference only for execution and passes the value via the exporter's child `DISCORD_TOKEN` environment; it never builds a token flag, never echoes raw failure output and removes the credential from saved channel listings. No browser credential extraction is part of this workflow.
 
-Credentials are local references only: `env:VARIABLE_NAME` or `file:ABSOLUTE_PATH`. Never ask the user to paste a credential into a conversation. The helper reads the reference only for execution and passes the value via the exporter's child `DISCORD_TOKEN` environment. Do not construct a token command-line flag. No browser credential extraction is part of this workflow.
+## Private Storage
 
-The path check invokes no Git, SSH, `gh` or network command; PRIVATE publication is
-enforced at commit time by the fleet-guards hooks. Credentials remain outside version control.
+Set `DISCORD_HISTORY_EXPORT_DATA_DIR` to exactly `<companion>/data` in a separate PRIVATE Git companion; without it, `fleet_guards.runtime.companion_resolver` discovers the companion. An explicit empty or invalid selection fails without falling back. A missing `data/` is created during execution, never during plan.
+
+Destinations are checked by path only, with no Git, SSH, `gh` or network command:
+
+- The companion is the nearest enclosing `.git` marker (normal and linked worktrees work). It must not contain, or sit inside, this checkout, and a companion named like this repository is refused.
+- The selected root is the companion's `data/`. No symlinks, reparse points or hardlinked files, and no nested repository below the companion root.
+- The runner writes under `data/runs/<run-id>/`; the standalone organizer under `data/organized/<archive-id>/`. Anything else, including `data/organized` itself, is refused before inputs are read.
+- Plan, execute, resume and completed replay check the run tree before reading credentials, probing the exporter or writing; execution rechecks after the exporter probes.
+
+PRIVATE publication is enforced at commit time by the fleet-guards hooks. The helper never stages, commits or pushes archives. Artifact layout and retention are declared in [storage.contract.json](../../storage.contract.json): keep a retained run whole, including earlier attempts, and retire a run only as a unit.
 
 ## Export
 
@@ -36,13 +42,13 @@ enforced at commit time by the fleet-guards hooks. Credentials remain outside ve
 3. Run the same arguments with `execute` when export is authorized. The helper probes exporter version/help, establishes credential transport, then exports HTML and JSON sequentially. DCE filenames always retain `[%c]`; `%t` preserves the category or parent channel ID.
 4. Read the run-level `manifest.json`. Only `status: complete` with a zero exit code is success. Quote its HTML/JSON/media counts, actual JSON message count, issues, and private companion. Partial or failed states require a nonzero exit and remain visible.
 
-Output is `<resolved-private-data>/runs/<run-id>`. `run.json` freezes the exporter, credential reference, scope, date limits, and media choice. Completed reruns verify all existing files and return idempotently. An incomplete run needs `--resume` with identical configuration; retry uses a new attempt directory and retains previous files. It re-exports both formats rather than resuming at a message cursor. Never change scope under the same run ID or edit prior artifacts to make a check pass.
+`run.json` freezes the exporter, credential reference, scope, date limits, and media choice. Completed reruns verify all existing files and return idempotently. An incomplete run needs `--resume` with identical configuration; retry uses a new attempt directory and retains previous files. It re-exports both formats rather than resuming at a message cursor. Never change scope under the same run ID or edit prior artifacts to make a check pass.
 
 Every directory inventory must finish successfully. On enumeration errors, restore access before retrying; preserve all files and the last saved manifest. If an interrupted attempt cannot be reconciled on retry, use a new run ID as directed rather than editing its evidence.
 
-## Existing raw archives
+## Existing Raw Archives
 
-Preserve the positional interface: `python scripts/reorganize.py RAW_DIR ORGANIZED_DIR CHANNELS_TXT`. Supply absolute paths from other working directories. `ORGANIZED_DIR` must resolve to `<companion>/data/organized/<archive-id>/` or below; any other placement is refused by path, with no Git command, before inputs are read. The same companion path checks as the runner also apply.
+Preserve the positional interface: `python scripts/reorganize.py RAW_DIR ORGANIZED_DIR CHANNELS_TXT`. Supply absolute paths from other working directories. `ORGANIZED_DIR` must resolve to `<companion>/data/organized/<archive-id>/` or below.
 
 The organizer verifies the supplied formats before copying and refuses collisions. Read [channel identity and receipts](reference/archive-validation.md#channel-identity-and-receipts) for source preservation, manifests, format completeness and rejection rules.
 
@@ -52,10 +58,8 @@ links. Validation runs during organization, export completion and completed repl
 Preserve a historical complete run that fails validation and use a new run ID;
 only incomplete runs can retry into a new attempt with `--resume`.
 
-The runner rechecks the destination after exporter probes and before reading
-credentials. Ignored raw artifacts remain private and produce partial failure.
-The helper does not stage, commit or push archives.
+Ignored raw artifacts remain private and produce partial failure.
 
-## Evidence boundary
+## Evidence Boundary
 
 Local runs do not prove live Discord access, exporter behavior on an actual account, plugin catalog activation, or a production run. Report those boundaries explicitly. Remote media URLs still need a network connection unless media was downloaded successfully.
