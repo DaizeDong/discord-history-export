@@ -45,7 +45,6 @@ organized/
 organized_json/
 *.html
 *.json
-!config.contract.json
 !.claude-plugin/plugin.json
 !skills/**/*.json
 # the data-boundary manifest must be tracked, or the hook's data_boundary check is a silent no-op on fresh clones
