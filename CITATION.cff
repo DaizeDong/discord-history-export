@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use discord-history-export, please cite it as below."
+title: discord-history-export
+type: software
+authors:
+  - alias: DaizeDong
+abstract: "Export authorized Discord guild or channel history through DiscordChatExporter to verified HTML and JSON in a private Git companion. Uses local credential references, stable channel IDs, media-link validation, checksummed manifests, and immutable retry attempts. Includes an archive organizer and synthetic offline regressions; live access and installed catalog acceptance require separate validation."
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/DaizeDong/discord-history-export"
+url: "https://github.com/DaizeDong/discord-history-export"
+references:
+  - type: software
+    title: skill-smith
+    authors:
+      - alias: DaizeDong
+    version: "0.2.0"
+    license: MIT
+    repository-code: "https://github.com/DaizeDong/skill-smith"
+    url: "https://github.com/DaizeDong/skill-smith"
