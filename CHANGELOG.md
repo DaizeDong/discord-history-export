@@ -25,7 +25,6 @@ All notable changes to this project are documented here (Keep a Changelog style)
 ## [0.1.0] - 2026-06-24
 
 ### Changed
-- Deleted the test suite, its fixture generator and the CI workflow that ran it; the README example is now inline.
 - docs: unify repo structure (Skill Repo Spec v1)
 
 ### Added
