@@ -8,7 +8,7 @@ The skill exports only through a bot credential that the guild's administrator h
 
 ## Credentials Stay Local
 
-A credential is named, never handled in the open: `env:NAME` or `file:/abs/path`, read only by `execute` and handed to the exporter through its child `DISCORD_TOKEN` environment. Plan and completed replay never read it, raw exporter failure output is never echoed, and the credential is stripped from saved channel listings. The rejected alternative is a `--token` argument, which lands in process listings, shell history and logs. When an exporter release cannot be shown to read `DISCORD_TOKEN`, the helper refuses rather than fall back to a token flag.
+A credential is named, never handled in the open: the declared `discord_token` secret (an environment variable or an ignored file in the companion), or an explicit `env:NAME` or `file:/abs/path`, read only by `execute` and handed to the exporter through its child `DISCORD_TOKEN` environment. Plan and completed replay never read it, raw exporter failure output is never echoed, and the credential is stripped from saved channel listings. The rejected alternative is a `--token` argument, which lands in process listings, shell history and logs. When an exporter release cannot be shown to read `DISCORD_TOKEN`, the helper refuses rather than fall back to a token flag.
 
 ## IDs Define Identity
 
@@ -20,7 +20,7 @@ An exporter exit code is one piece of evidence. A run is complete only when both
 
 ## Failures Keep Their Evidence
 
-A failed or partial run stays on disk with an actionable status and a nonzero exit. `--resume` retries into a new attempt directory and keeps every earlier attempt; a completed rerun verifies the existing files and returns without exporting again; `run.json` freezes the scope so a run ID can never be reused for a different export. Overwriting a failed attempt in place, or editing an artifact until a check passes, would make the manifest prove nothing. The cost is disk space and a rule that a retained run is kept or retired whole.
+A failed or partial run stays on disk with an actionable status and a nonzero exit. `--resume` retries into a new attempt directory and keeps every earlier attempt; a completed rerun verifies the existing files and returns without exporting again; `run.json` freezes the resolved scope, so a run ID can never be reused for a different export and a later edit to a named target never rewrites an existing run. Overwriting a failed attempt in place, or editing an artifact until a check passes, would make the manifest prove nothing. The cost is disk space and a rule that a retained run is kept or retired whole.
 
 ## Real Archives Live Only in a Private Companion
 
