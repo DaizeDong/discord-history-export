@@ -1,0 +1,10 @@
+{
+  "exporter": {
+    "path": "/opt/dce/DiscordChatExporter.Cli",
+    "parallel": 4,
+    "timeout_seconds": 3600
+  },
+  "export": {
+    "media": false
+  }
+}

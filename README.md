@@ -2,10 +2,14 @@
 
 Export authorized Discord history to verified HTML and JSON archives in a private Git companion.
 
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-orange?style=flat)](https://docs.anthropic.com/en/docs/claude-code)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![DiscordChatExporter](https://img.shields.io/badge/Engine-DiscordChatExporter-green?style=flat)](https://github.com/Tyrrrz/DiscordChatExporter)
-[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.0.1](https://img.shields.io/badge/Version-v1.0.1-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Engine: DiscordChatExporter](https://img.shields.io/badge/Engine-DiscordChatExporter-green)](https://github.com/Tyrrrz/DiscordChatExporter)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
 
 ## What It Is and Isn't
 
@@ -21,16 +25,26 @@ Install the plugin through your plugin manager, or clone the repository:
 
 ```bash
 git clone https://github.com/DaizeDong/discord-history-export.git
+pip install -r requirements.txt
 pip install -e "$(git config --get fleet.guards)"
 git config core.hooksPath .githooks
 ```
 
-`fleet.guards` names the local fleet-guards checkout; the helper resolves its private companion through the `fleet_guards` package and fails without it. You also need Python 3.10+, Git and a supported [DiscordChatExporter CLI release](https://github.com/Tyrrrz/DiscordChatExporter/releases); the helper probes it but never downloads one. Point `DISCORD_HISTORY_EXPORT_DATA_DIR` at `<companion>/data` in a separate PRIVATE repository, and keep the bot credential in a local environment variable or owner-only file, passed as `env:NAME` or `file:/abs/path`. The companion layout is declared in [storage.contract.json](storage.contract.json); [DATA.md](DATA.md) walks through creating, moving and pruning it.
+`fleet.guards` names the local fleet-guards checkout; the helper resolves its private companion through the `fleet_guards` package and fails without it. You also need Python 3.10+, Git and a supported [DiscordChatExporter CLI release](https://github.com/Tyrrrz/DiscordChatExporter/releases); the helper probes it but never downloads one.
+
+Settings, named targets and the bot token's sources live in a separate PRIVATE companion repository. Create an empty private repository, clone it, then initialize it and name your exporter:
+
+```bash
+python skills/discord-history-export/scripts/config_cli.py init --config-dir <private-clone>
+python skills/discord-history-export/scripts/config_cli.py set --config-dir <private-clone> settings /exporter/path <exporter>
+```
+
+Every setting, its default and its override are in [CONFIG.md](CONFIG.md); [DATA.md](DATA.md) walks through the archive layout, moving and pruning.
 
 A plan, with synthetic values, checks the scope and destination without reading the credential or writing anything:
 
 ```powershell
-python "$SkillDir/scripts/export_history.py" plan --exporter "$Exporter" --credential-ref env:DISCORD_BOT_TOKEN --run-id synthetic-demo --guild-id 700000000000000001
+python "$SkillDir/scripts/export_history.py" plan --run-id synthetic-demo --guild-id 700000000000000001
 ```
 
 ## Limitations
@@ -39,6 +53,7 @@ Nothing here proves live Discord permissions, exporter compatibility on every pl
 
 ## Documentation
 
+- [CONFIG.md](CONFIG.md)
 - [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
 - [ROADMAP.md](ROADMAP.md)

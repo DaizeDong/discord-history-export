@@ -5,9 +5,11 @@ Real exports live only in a separate PRIVATE Git repository, the companion. Its 
 ## Initialize the Companion
 
 1. Create an empty PRIVATE repository on GitHub, then clone it outside this checkout. The private remote exists before the first real export.
-2. Add the setup files the contract declares: a short `README.md`, a `.gitignore` that excludes credential files, a `.gitattributes` that marks `data/raw`, `data/organized` and `data/runs` as `-text` so Git never rewrites exported bytes, and `data/.gitkeep`. Commit them.
-3. Set `DISCORD_HISTORY_EXPORT_DATA_DIR` to exactly `<companion>/data`. Without it, the helper asks `fleet_guards.runtime.companion_resolver` to find the companion; with it set but empty or pointing somewhere invalid, the helper fails instead of looking elsewhere.
+2. Run `config_cli.py init --config-dir <clone>`. It writes the resolver marker, the schema stamp, a `.gitignore` that keeps `secrets/` values out of history, `secrets/README.md` and `data/.gitkeep`. Add a `.gitattributes` that marks `data/raw`, `data/organized` and `data/runs` as `-text` so Git never rewrites exported bytes, set the exporter path as [CONFIG.md](CONFIG.md) shows, and commit.
+3. Set `DISCORD_HISTORY_EXPORT_DATA_DIR` to exactly `<companion>/data`, or `DISCORD_HISTORY_EXPORT_CONFIG` to the companion. Without either, the helper asks `fleet_guards.runtime.companion_resolver` to find a proven `discord-history-export-config` sibling; with one set but empty or pointing somewhere invalid, the helper fails instead of looking elsewhere.
 4. Run `export_history.py plan` with synthetic values. It checks the destination without reading a credential or writing anything. `data/` itself is created only by `execute`.
+
+A companion made before configuration existed holds only `data/`. Run `config_cli.py migrate` to read the plan, then `migrate --apply --previous-release <installed release>` and commit; existing runs are not touched.
 
 Until this is done, every command stops with "Private DATA is not initialized". There is no fallback location.
 
@@ -15,7 +17,7 @@ Until this is done, every command stops with "Private DATA is not initialized". 
 
 Each run lives in `data/runs/<run-id>/`:
 
-- `run.json`: the frozen scope, date limits, media choice, exporter path and credential reference. A later call with the same run ID and different values is refused.
+- `run.json`: the frozen scope, date limits, media choice, exporter path and credential reference (`secret:discord_token` when the declared secret supplied it). A run started with `--target` records the resolved ID and dates, so editing the target later never changes an existing run. A later call with the same run ID and different values is refused.
 - `manifest.json`: status, current attempt number, issues, HTML, JSON and media counts, the message count read from the JSON `messages` arrays, and every file with its relative path, size and SHA-256.
 - `attempts/<NNNN>/`: one folder per attempt with the saved channel listing (credential removed), raw HTML and JSON, and the organized archive with its `INDEX.md`.
 

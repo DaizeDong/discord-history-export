@@ -1,15 +1,20 @@
 {
   "_comment": "Path classes per fleet-guards docs/DATA_BOUNDARY.md, enforced by data_boundary through .githooks.",
-  "_audited": "Shipped code writes real output only to <companion>/data/runs and data/organized and refuses this checkout. The data entries are the repo-relative sites a hand-run exporter or older layout could still write to; they are directory trees, so no .example applies.",
+  "_audited": "2026-12-02: shipped code writes real output only to <companion>/data/runs and data/organized and refuses this checkout; owner configuration (config/, secrets/) is written only to the PRIVATE companion by config_cli.py. The data entries are the repo-relative sites a hand-run exporter, an older layout or a misdirected config command could still write to. The fixtures come from tools/make_fixtures.py.",
   "data": [
     "exports/",
     "all/",
     "all_json/",
     "organized/",
     "organized_json/",
-    "runs/"
+    "runs/",
+    "config/",
+    "secrets/"
   ],
   "data_sealed": [],
-  "fixture": [],
-  "_data_home": "fleet_guards.runtime.companion_resolver, or DISCORD_HISTORY_EXPORT_DATA_DIR set to <companion>/data."
+  "fixture": [
+    "settings.json.example",
+    "targets.json.example"
+  ],
+  "_data_home": "fleet_guards.runtime.companion_resolver: DISCORD_HISTORY_EXPORT_CONFIG, or DISCORD_HISTORY_EXPORT_DATA_DIR set to <companion>/data, or a proven discord-history-export-config sibling."
 }

@@ -12,13 +12,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export_core import (ExportError, NUMERIC_ID, authorize_archive, contains, digest, files_under,
                          inspect_archive, json_bytes, organize, private_topology, resolve_data_dir,
                          summarize, validate_channel_sets)
+import skill_config
 
 # Official release source binds the token option to this environment variable.
 # See reference/credential-transport.md for immutable upstream evidence.
 SUPPORTED_ENV_RELEASES = {"2.47"}
+# Without --credential-ref the token is the declared secret, recorded in run.json under this reference.
+SECRET_REF = "secret:discord_token"
 
 
 def credential_reference(reference):
+    if reference == SECRET_REF:
+        return "secret", "discord_token"
     kind, separator, value = reference.partition(":")
     if separator and kind == "env" and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
         return kind, value
@@ -27,10 +32,15 @@ def credential_reference(reference):
     raise ExportError("Credential reference must be env:VARIABLE_NAME or file:ABSOLUTE_PATH; never supply the value.")
 
 
-def credential_value(reference):
+def credential_value(reference, cfg):
     kind, name = credential_reference(reference)
     try:
-        value = os.environ.get(name, "") if kind == "env" else Path(name).read_text(encoding="utf-8")
+        if kind == "secret":
+            value = cfg.secret(name)
+        else:
+            value = os.environ.get(name, "") if kind == "env" else Path(name).read_text(encoding="utf-8")
+    except skill_config.ConfigError as error:
+        raise ExportError(str(error)) from None
     except (OSError, UnicodeError):
         raise ExportError("Credential file is unavailable. Check the local reference and file permissions.") from None
     value = value.strip()
@@ -40,27 +50,54 @@ def credential_value(reference):
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    # SUPPRESS keeps unpassed flags out of the namespace, so the configuration fills them.
+    parser = argparse.ArgumentParser(description=__doc__, argument_default=argparse.SUPPRESS)
     parser.add_argument("action", choices=("plan", "execute"))
-    parser.add_argument("--exporter", required=True)
-    parser.add_argument("--credential-ref", required=True)
+    parser.add_argument("--exporter", help="overrides settings /exporter/path")
+    parser.add_argument("--credential-ref", help="env:NAME or file:/abs/path; default: the discord_token secret")
     parser.add_argument("--run-id", required=True)
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--guild-id")
     scope.add_argument("--channel-id")
+    scope.add_argument("--target", help="a named scope from the companion's config/targets/<name>.json")
     parser.add_argument("--after")
     parser.add_argument("--before")
-    parser.add_argument("--media", action="store_true")
+    parser.add_argument("--media", action="store_true", help="overrides settings /export/media and the target")
     parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args(argv)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", args.run_id) or args.run_id.endswith("."):
+    parser.add_argument("--config-dir", help="the configuration companion; default: discovered")
+    return parser.parse_args(argv)
+
+
+def settle(args, cfg):
+    """The run's arguments after the configuration fills what the command line left out."""
+    given = vars(args)
+    settled = argparse.Namespace(action=args.action, run_id=args.run_id, resume=given.get("resume", False),
+                                 guild_id=given.get("guild_id"), channel_id=given.get("channel_id"),
+                                 after=given.get("after"), before=given.get("before"),
+                                 credential_ref=given.get("credential_ref", SECRET_REF),
+                                 exporter=cfg.get("settings", "/exporter/path"),
+                                 parallel=cfg.get("settings", "/exporter/parallel"),
+                                 timeout=cfg.get("settings", "/exporter/timeout_seconds"))
+    media = cfg.get("settings", "/export/media")
+    if "target" in given:
+        target = cfg.collection("targets").get(args.target)
+        if target is None:
+            raise ExportError("No target named %s. Add config/targets/%s.json in the companion, or pass "
+                              "--guild-id or --channel-id." % (args.target, args.target))
+        setattr(settled, target["kind"] + "_id", target["id"])
+        settled.after = given.get("after", target["after"])
+        settled.before = given.get("before", target["before"])
+        if "media" not in given and target["media"] is not None:
+            media = target["media"]
+    settled.media = bool(media)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", settled.run_id) or settled.run_id.endswith("."):
         raise ExportError("Run ID must be one safe filename component without traversal or a trailing dot.")
-    if args.run_id.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}:
+    if settled.run_id.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}:
         raise ExportError("Run ID cannot be a reserved device filename.")
-    if not NUMERIC_ID.fullmatch(args.guild_id or args.channel_id):
+    if not NUMERIC_ID.fullmatch(settled.guild_id or settled.channel_id):
         raise ExportError("Guild or channel ID must be numeric.")
     dates = []
-    for value in (args.after, args.before):
+    for value in (settled.after, settled.before):
         try:
             parsed = datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
         except ValueError:
@@ -73,8 +110,8 @@ def parse_args(argv=None):
             raise ExportError("Use matching timezone notation for both date limits.") from None
         if invalid:
             raise ExportError("--after must precede --before.")
-    credential_reference(args.credential_ref)
-    return args
+    credential_reference(settled.credential_ref)
+    return settled
 
 
 def configuration(args):
@@ -83,12 +120,12 @@ def configuration(args):
             "channel_id": args.channel_id, "after": args.after, "before": args.before, "media": args.media}
 
 
-def export_command(config, raw, fmt):
+def export_command(config, raw, fmt, parallel):
     guild = config["guild_id"]
     command = [config["exporter"], "exportguild" if guild else "export",
                "-g" if guild else "-c", guild or config["channel_id"],
                "-f", "HtmlDark" if fmt == "html" else "Json",
-               "-o", str(raw / fmt / "%t" / f"%C [%c].{fmt}"), "--parallel", "4"]
+               "-o", str(raw / fmt / "%t" / f"%C [%c].{fmt}"), "--parallel", str(parallel)]
     if guild:
         command.extend(["--include-threads", "All"])
     for option in ("after", "before"):
@@ -99,26 +136,28 @@ def export_command(config, raw, fmt):
     return command
 
 
-def exporter_call(command, environment):
+def exporter_call(command, environment, timeout):
     try:
         return subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              env=environment, timeout=3600)
+                              env=environment, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         raise ExportError("Exporter could not finish. Check its executable, access, and timeout; resume the same run after fixing it.") from None
 
 
-def probe(config):
+def probe(config, cfg, timeout):
     # Do not transmit a pre-existing token to version/help probes.
     kind, name = credential_reference(config["credential_ref"])
     excluded = {"DISCORD_TOKEN"}
     if kind == "env":
         excluded.add(name)
+    if kind == "secret":
+        excluded.update(source[4:] for source in cfg.skill.x["secrets"][name]["sources"] if source.startswith("env:"))
     normalize = str.casefold if os.name == "nt" else str
     excluded = {normalize(key) for key in excluded}
     environment = {key: value for key, value in os.environ.items() if normalize(key) not in excluded}
-    version = exporter_call([config["exporter"], "--version"], environment)
+    version = exporter_call([config["exporter"], "--version"], environment, timeout)
     selected = "exportguild" if config["guild_id"] else "export"
-    help_result = exporter_call([config["exporter"], selected, "--help"], environment)
+    help_result = exporter_call([config["exporter"], selected, "--help"], environment, timeout)
     if version.returncode or help_result.returncode:
         raise ExportError("Exporter version/help probe failed. Install a supported DiscordChatExporter CLI release.")
     match = re.search(r"(?<![0-9A-Za-z.])v?(\d+\.\d+(?:\.\d+)?(?:[-+][A-Za-z0-9.-]+)?)(?![0-9A-Za-z.+-])", version.stdout)
@@ -246,7 +285,7 @@ def partial_entries(raw, run):
     return entries
 
 
-def execute(args):
+def execute(args, cfg):
     config = configuration(args)
     data, root = resolve_data_dir()
     run, run_root = private_topology(data / "runs" / args.run_id, directory=True)
@@ -270,17 +309,17 @@ def execute(args):
     if args.action == "plan":
         return {"schema_version": 1, "status": "planned", "configuration": config,
                 "companion": companion, "run_directory": str(run),
-                "commands": [export_command(config, attempt / "raw", fmt) for fmt in ("html", "json")]}
+                "commands": [export_command(config, attempt / "raw", fmt, args.parallel) for fmt in ("html", "json")]}
     if previous and previous["status"] == "complete":
         return previous
     if attempt.exists():
         raise ExportError("Next attempt directory already exists. Preserve the run and choose a new run ID.")
-    provenance = probe(config)
+    provenance = probe(config, cfg, args.timeout)
     # External version/help probes must not leave a stale destination proof.
     for destination, directory in ((run, True), *destinations):
         private_topology(destination, directory=directory)
     authorize_archive(organized, 'runs', directory=True)
-    secret = credential_value(config["credential_ref"])
+    secret = credential_value(config["credential_ref"], cfg)
     environment = dict(os.environ)
     environment["DISCORD_TOKEN"] = secret
     run.mkdir(parents=True, exist_ok=True)
@@ -297,7 +336,7 @@ def execute(args):
     try:
         channel_text = ""
         if config["guild_id"]:
-            result = exporter_call([config["exporter"], "channels", "-g", config["guild_id"]], environment)
+            result = exporter_call([config["exporter"], "channels", "-g", config["guild_id"]], environment, args.timeout)
             if result.returncode:
                 raise ExportError("Exporter could not list guild channels. Check bot permissions and resume.")
             rows = []
@@ -310,7 +349,7 @@ def execute(args):
         for fmt in ("html", "json"):
             private_topology(raw / fmt, directory=True)
             (raw / fmt).mkdir(parents=True)
-            result = exporter_call(export_command(config, raw, fmt), environment)
+            result = exporter_call(export_command(config, raw, fmt, args.parallel), environment, args.timeout)
             if result.returncode:
                 raise ExportError(f"Exporter failed during {fmt.upper()} export (exit {result.returncode}). Check bot permissions, connectivity, and date scope; then resume.")
         # DCE chooses the raw basenames; check them before reporting completion.
@@ -345,8 +384,14 @@ def execute(args):
 
 
 def main(argv=None):
+    args = parse_args(argv)
     try:
-        result = execute(parse_args(argv))
+        cfg = skill_config.load_config(__file__, cli=vars(args))
+    except skill_config.ConfigProblem as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    try:
+        result = execute(settle(args, cfg), cfg)
         print(json.dumps(result if result["status"] == "planned" else {
             key: result[key] for key in ("status", "run_id", "summary", "issues", "companion")}, ensure_ascii=False))
         return 0 if result["status"] in ("complete", "planned") else 1

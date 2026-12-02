@@ -18,11 +18,11 @@ The reason and rejected alternative for each rule are in [PHILOSOPHY.md](../../P
 
 ## Local Setup
 
-The helper requires the `fleet_guards` package installed from the local fleet-guards checkout (`pip install -e "$(git config --get fleet.guards)"`), Python 3.10+, Git and an existing DCE CLI executable. Read [reference/credential-transport.md](reference/credential-transport.md) for supported exporter evidence. Do not download or install an exporter as part of an export request without the user's authorization.
+The helper requires the `fleet_guards` package installed from the local fleet-guards checkout (`pip install -e "$(git config --get fleet.guards)"`), `jsonschema>=4.17`, Python 3.10+, Git and an existing DCE CLI executable. Read [CONFIG.md](../../CONFIG.md) before setting up a companion, naming a target or choosing where the token comes from; `scripts/config_cli.py doctor` reports what is still missing. Read [reference/credential-transport.md](reference/credential-transport.md) for supported exporter evidence. Do not download or install an exporter as part of an export request without the user's authorization.
 
 Resolve the installed skill directory before invoking `scripts/export_history.py`. Paths in commands must be absolute when running from an unrelated current directory. The helper discovers the canonical source tree itself, including through an installed alias.
 
-Credentials are local references only: `env:VARIABLE_NAME` or `file:ABSOLUTE_PATH`. Never ask the user to paste a credential into a conversation. The helper reads the reference only for execution and passes the value via the exporter's child `DISCORD_TOKEN` environment; it never builds a token flag, never echoes raw failure output and removes the credential from saved channel listings. No browser credential extraction is part of this workflow.
+Credentials are local references only. Without `--credential-ref`, the token is the `discord_token` secret declared in [CONFIG.md](../../CONFIG.md#secrets) (an environment variable, or a key in the companion's ignored `secrets/secrets.env`); `--credential-ref env:VARIABLE_NAME` or `file:ABSOLUTE_PATH` selects another. Never ask the user to paste a credential into a conversation. The helper reads the reference only for execution and passes the value via the exporter's child `DISCORD_TOKEN` environment; it never builds a token flag, never echoes raw failure output and removes the credential from saved channel listings. No browser credential extraction is part of this workflow.
 
 ## Private Storage
 
@@ -40,7 +40,7 @@ Nothing checks the companion's visibility; it stays PRIVATE because its remote i
 ## Export
 
 1. Establish the authorized guild or channel ID, optional ISO date limits, and media preference. A guild export includes all accessible threads.
-2. Run `scripts/export_history.py plan` with `--exporter`, `--credential-ref`, `--run-id`, and exactly one of `--guild-id` / `--channel-id`. Optional arguments are `--after`, `--before`, `--media`, and `--resume`. Plan validates the private destination and prints the scope without reading a credential or writing files.
+2. Run `scripts/export_history.py plan` with `--run-id` and exactly one of `--guild-id`, `--channel-id` or `--target <name>` (a named scope in the companion's `config/targets/`). The exporter path comes from settings unless `--exporter` is passed. Optional arguments are `--credential-ref`, `--after`, `--before`, `--media`, `--resume` and `--config-dir`; a flag wins over the target and the settings. Plan validates the private destination and prints the scope without reading a credential or writing files.
 3. Run the same arguments with `execute` when export is authorized. The helper probes exporter version/help, establishes credential transport, then exports HTML and JSON sequentially. DCE filenames always retain `[%c]`; `%t` preserves the category or parent channel ID.
 4. Read the run-level `manifest.json`. Only `status: complete` with a zero exit code is success. Quote its HTML/JSON/media counts, actual JSON message count, issues, and private companion. Partial or failed states require a nonzero exit and remain visible.
 

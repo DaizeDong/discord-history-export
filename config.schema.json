@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skill-config:discord-history-export",
+  "title": "Discord History Export Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "settings"
+  ],
+  "properties": {
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "targets": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/target"
+      }
+    }
+  },
+  "x-config": {
+    "schema_version": 1,
+    "skill": "discord-history-export",
+    "discovery": {
+      "env": "DISCORD_HISTORY_EXPORT_CONFIG",
+      "sibling": "discord-history-export-config"
+    },
+    "documents": {
+      "settings": {
+        "artifact": "config-settings"
+      },
+      "targets": {
+        "artifact": "config-targets"
+      }
+    },
+    "secrets": {
+      "discord_token": {
+        "sources": [
+          "env:DISCORD_BOT_TOKEN",
+          "artifact:config-secrets#DISCORD_BOT_TOKEN"
+        ],
+        "description": "The authorized bot token, used when export_history.py runs without --credential-ref"
+      }
+    },
+    "env": {
+      "DISCORD_HISTORY_EXPORT_DATA_DIR": {
+        "type": "string",
+        "description": "Exactly <companion>/data; selects where runs and organized archives are written, and its parent is taken as the configuration root."
+      }
+    },
+    "commands": {
+      "cli": "skills/discord-history-export/scripts/config_cli.py"
+    }
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exporter",
+        "export"
+      ],
+      "description": "How this machine runs DiscordChatExporter and what an export includes by default.",
+      "properties": {
+        "exporter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path"
+          ],
+          "description": "The local DiscordChatExporter CLI.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "x-scope": "per-machine",
+              "x-path": "external",
+              "x-cli": "--exporter",
+              "examples": [
+                "/opt/dce/DiscordChatExporter.Cli"
+              ],
+              "description": "The DiscordChatExporter CLI executable, as an absolute path or a command on PATH; it is frozen into each run's run.json.",
+              "x-doc": "The helper probes this executable's version and help before reading the credential, and never downloads or installs one. A completed run replayed with a different path is refused, so moving the executable means new exports use a new run ID."
+            },
+            "parallel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16,
+              "default": 4,
+              "x-scope": "per-machine",
+              "description": "Channels the exporter downloads at once (its --parallel option)."
+            },
+            "timeout_seconds": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 86400,
+              "default": 3600,
+              "x-scope": "per-machine",
+              "description": "Seconds one exporter call may run before the attempt stops as partial or failed."
+            }
+          }
+        },
+        "export": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Defaults for every export.",
+          "properties": {
+            "media": {
+              "type": "boolean",
+              "default": false,
+              "x-scope": "shared",
+              "x-cli": "--media",
+              "description": "Download attachments, avatars and embeds next to the archive instead of keeping remote URLs.",
+              "x-doc": "A target's own media value wins over this default; passing --media turns media on for that run whatever the files say."
+            }
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "description": "One named, authorized export scope, chosen with --target <name>; the file name is the name.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "guild",
+            "channel"
+          ],
+          "x-scope": "shared",
+          "examples": [
+            "guild"
+          ],
+          "description": "Whether id names a whole guild (threads included) or one channel."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9]{1,25}$",
+          "x-scope": "shared",
+          "examples": [
+            "700000000000000001"
+          ],
+          "description": "The numeric Discord guild or channel ID the bot is authorized to read."
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null,
+          "x-scope": "shared",
+          "examples": [
+            "2026-01-01"
+          ],
+          "description": "ISO date or timestamp; only later messages are exported. Null means from the start. --after overrides it."
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": null,
+          "x-scope": "shared",
+          "description": "ISO date or timestamp; only earlier messages are exported. Null means up to now. --before overrides it."
+        },
+        "media": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null,
+          "x-scope": "shared",
+          "description": "Media download for this target. Null follows settings /export/media."
+        }
+      }
+    }
+  }
+}

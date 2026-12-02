@@ -31,6 +31,7 @@ scratchpad/
 
 # Secrets / credentials (never commit)
 secrets/
+/config/
 .env
 !.env.example
 *.key
@@ -50,7 +51,8 @@ organized_json/
 # the data-boundary manifest must be tracked, or the hook's data_boundary check is a silent no-op on fresh clones
 !.dataclass.json
 !storage.contract.json
-!profile.json
+!.skill-profile.json
+!config.schema.json
 channels.txt
 config.json
 token*.txt

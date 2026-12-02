@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "selected": {
     "DATA.md": {
       "why": "users must create, point to, move and prune the private companion by hand",
@@ -17,5 +18,13 @@
       "until": "the setup is exercised once with a real authorized bot"
     }
   },
-  "declined": {}
+  "declined": {},
+  "badges": [
+    {
+      "label": "Engine",
+      "message": "DiscordChatExporter",
+      "color": "green",
+      "link": "https://github.com/Tyrrrz/DiscordChatExporter"
+    }
+  ]
 }
