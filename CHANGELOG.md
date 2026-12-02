@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- `config.schema.json` defines every setting the helper reads: the exporter path, its parallelism and timeout, and the default media choice. CONFIG.md is generated from it and lists each field with its default, scope and override.
+- Named targets: `config/targets/<name>.json` in the companion saves one authorized scope, chosen with `--target <name>`. Command-line dates and `--media` still win for that run.
+- The `discord_token` secret: without `--credential-ref`, the token comes from `DISCORD_BOT_TOKEN` or the companion's ignored `secrets/secrets.env`, and `run.json` records `secret:discord_token`.
+- `config_cli.py` (`where`, `init`, `set`, `unset`, `show`, `doctor`, `migrate`) and the schema 0 to 1 migration for existing companions, which adds the resolver marker, the stamp, `secrets/README.md` and the `secrets/` ignore lines without touching runs.
+
+### Changed
+- `--exporter` and `--credential-ref` are optional when the companion supplies them; existing commands that pass both behave as before.
+- `profile.json` is now `.skill-profile.json` and carries the README engine badge. The README badge row is generated.
+- Requires `jsonschema>=4.17` (requirements.txt).
+
 ## [1.0.1] - 2026-12-02
 
 ### Added
