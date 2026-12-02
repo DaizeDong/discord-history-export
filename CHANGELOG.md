@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.0.1] - 2026-12-02
+
+### Added
+- PHILOSOPHY.md gives the reason and the rejected alternative for each rule; SKILL.md links it from its invariants.
+- DATA.md covers creating, pointing to, moving and pruning the private companion.
+- ROADMAP.md lists committed work: incremental export and live exporter validation per platform.
+
+### Fixed
+- SKILL.md no longer claims that commit hooks enforce companion visibility. The companion stays private because its remote is created PRIVATE before the first real export.
+
 ## [1.0.0] - 2026-12-01
 
 Changes since `7a9d32f`; earlier history is in git.
