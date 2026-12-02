@@ -1,0 +1,21 @@
+{
+  "selected": {
+    "DATA.md": {
+      "why": "users must create, point to, move and prune the private companion by hand",
+      "watch": [
+        "skills/discord-history-export/scripts/export_core.py",
+        "skills/discord-history-export/scripts/export_history.py"
+      ]
+    },
+    "ROADMAP.md": {
+      "why": "committed public work users wait for: incremental export and live platform validation"
+    }
+  },
+  "pending": {
+    "docs/setup.md": {
+      "why": "bot creation, server invite and exporter install are several manual steps",
+      "until": "the setup is exercised once with a real authorized bot"
+    }
+  },
+  "declined": {}
+}

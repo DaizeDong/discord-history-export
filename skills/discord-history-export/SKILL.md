@@ -9,6 +9,8 @@ Use an authorized bot credential for a server the user administers or whose admi
 
 ## Invariants
 
+The reason and rejected alternative for each rule are in [PHILOSOPHY.md](../../PHILOSOPHY.md).
+
 - DiscordChatExporter (DCE) owns the network export; this skill owns the local handoff. Keep authorization narrow, credentials local and completeness inspectable.
 - IDs define identity, names only help navigation. Preserve the exporter's ID folders, filenames and source bytes through organization so repeated titles stay separate and relative media links keep working.
 - An exit code is one piece of evidence. Completion also needs the requested formats, matching channel ID sets, valid local links and byte-level receipts. A failure keeps its artifacts and an actionable status; retries preserve earlier attempts.

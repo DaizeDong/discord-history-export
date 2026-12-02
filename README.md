@@ -13,7 +13,7 @@ A Claude Code skill that drives [DiscordChatExporter](https://github.com/Tyrrrz/
 
 It is a one-shot archive helper. It does not monitor continuously, reach beyond the bot's permissions, or export personal account data or group DMs; use Discord's official **Request my Data** for those. It never stages, commits or pushes archives.
 
-Why it behaves this way, and every step, is in [SKILL.md](skills/discord-history-export/SKILL.md).
+Every step is in [SKILL.md](skills/discord-history-export/SKILL.md); why it behaves this way is in [PHILOSOPHY.md](PHILOSOPHY.md).
 
 ## Install
 
@@ -25,7 +25,7 @@ pip install -e "$(git config --get fleet.guards)"
 git config core.hooksPath .githooks
 ```
 
-`fleet.guards` names the local fleet-guards checkout; the helper resolves its private companion through the `fleet_guards` package and fails without it. You also need Python 3.10+, Git and a supported [DiscordChatExporter CLI release](https://github.com/Tyrrrz/DiscordChatExporter/releases); the helper probes it but never downloads one. Point `DISCORD_HISTORY_EXPORT_DATA_DIR` at `<companion>/data` in a separate PRIVATE repository, and keep the bot credential in a local environment variable or owner-only file, passed as `env:NAME` or `file:/abs/path`. The companion layout is declared in [storage.contract.json](storage.contract.json).
+`fleet.guards` names the local fleet-guards checkout; the helper resolves its private companion through the `fleet_guards` package and fails without it. You also need Python 3.10+, Git and a supported [DiscordChatExporter CLI release](https://github.com/Tyrrrz/DiscordChatExporter/releases); the helper probes it but never downloads one. Point `DISCORD_HISTORY_EXPORT_DATA_DIR` at `<companion>/data` in a separate PRIVATE repository, and keep the bot credential in a local environment variable or owner-only file, passed as `env:NAME` or `file:/abs/path`. The companion layout is declared in [storage.contract.json](storage.contract.json); [DATA.md](DATA.md) walks through creating, moving and pruning it.
 
 A plan, with synthetic values, checks the scope and destination without reading the credential or writing anything:
 
@@ -37,9 +37,13 @@ python "$SkillDir/scripts/export_history.py" plan --exporter "$Exporter" --crede
 
 Nothing here proves live Discord permissions, exporter compatibility on every platform, plugin catalog activation or unattended operation. Supported exporter releases are listed in [credential transport](skills/discord-history-export/reference/credential-transport.md). Media kept as remote URLs still needs network access; use `--media` to download it. An exporter error is never treated as a successful archive.
 
-## Changelog and License
+## Documentation
 
-See [CHANGELOG.md](CHANGELOG.md) and [LICENSE](LICENSE) (MIT).
+- [PHILOSOPHY.md](PHILOSOPHY.md)
+- [DATA.md](DATA.md)
+- [ROADMAP.md](ROADMAP.md)
+- [CHANGELOG.md](CHANGELOG.md)
+- [LICENSE](LICENSE) (MIT)
 
 ## Acknowledgements and Citation
 
