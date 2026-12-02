@@ -64,8 +64,8 @@ def private_destination(path, *, directory=False, data_root=False):
     """Check that a destination sits in a separate companion worktree, by path only.
 
     The companion is the nearest enclosing .git marker and must lie outside this source
-    tree. Returns (target, companion root). Publication state (the companion being
-    PRIVATE) is enforced at commit time by the repository hooks.
+    tree. Returns (target, companion root). Visibility is not checked here: the companion
+    stays PRIVATE because its remote is created PRIVATE before the first real export.
     """
     target = destination_path(path)
     if contains(SOURCE_ROOT, target):

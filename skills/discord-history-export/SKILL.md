@@ -33,7 +33,7 @@ Destinations are checked by path only, with no Git, SSH, `gh` or network command
 - The runner writes under `data/runs/<run-id>/`; the standalone organizer under `data/organized/<archive-id>/`. Anything else, including `data/organized` itself, is refused before inputs are read.
 - Plan, execute, resume and completed replay check the run tree before reading credentials, probing the exporter or writing; execution rechecks after the exporter probes.
 
-PRIVATE publication is enforced at commit time by the fleet-guards hooks. The helper never stages, commits or pushes archives. Artifact layout and retention are declared in [storage.contract.json](../../storage.contract.json): keep a retained run whole, including earlier attempts, and retire a run only as a unit.
+Nothing checks the companion's visibility; it stays PRIVATE because its remote is created PRIVATE before the first real export. The helper never stages, commits or pushes archives. Artifact layout and retention are declared in [storage.contract.json](../../storage.contract.json): keep a retained run whole, including earlier attempts, and retire a run only as a unit.
 
 ## Export
 
