@@ -1,5 +1,9 @@
 # discord-history-export
 
+<!-- generated:languages -->
+**English** | [简体中文](README_CN.md)
+<!-- /generated:languages -->
+
 Export authorized Discord history to verified HTML and JSON archives in a private Git companion.
 
 <!-- generated:badges -->
@@ -21,7 +25,13 @@ Every step is in [SKILL.md](skills/discord-history-export/SKILL.md); why it beha
 
 ## Install
 
-Install the plugin through your plugin manager, or clone the repository:
+<!-- generated:install -->
+```text
+/plugin install github:DaizeDong/discord-history-export
+```
+<!-- /generated:install -->
+
+For a source checkout:
 
 ```bash
 git clone https://github.com/DaizeDong/discord-history-export.git
@@ -53,13 +63,17 @@ Nothing here proves live Discord permissions, exporter compatibility on every pl
 
 ## Documentation
 
+<!-- generated:docs -->
 - [CONFIG.md](CONFIG.md)
-- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
+- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [ROADMAP.md](ROADMAP.md)
-- [CHANGELOG.md](CHANGELOG.md)
-- [LICENSE](LICENSE) (MIT)
+<!-- /generated:docs -->
 
 ## Acknowledgements and Citation
 
 Built with [skill-smith](https://github.com/DaizeDong/skill-smith) (MIT); discord-history-export keeps its own [LICENSE](LICENSE). To cite discord-history-export, use [CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
