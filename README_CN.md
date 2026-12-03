@@ -35,6 +35,7 @@
 
 ```bash
 git clone https://github.com/DaizeDong/discord-history-export.git
+cd discord-history-export
 pip install -r requirements.txt
 pip install -e "$(git config --get fleet.guards)"
 git config core.hooksPath .githooks
