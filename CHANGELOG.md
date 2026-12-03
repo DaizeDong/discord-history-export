@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.1.1] - 2026-12-02
+
+- README is now available in Simplified Chinese (README_CN.md), with a language switcher at the top of both READMEs.
+- The README install command and documentation list are generated for both languages.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
