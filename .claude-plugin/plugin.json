@@ -1,6 +1,6 @@
 {
   "name": "discord-history-export",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Export authorized Discord guild or channel history through DiscordChatExporter to verified HTML and JSON archives in a private Git companion.",
   "author": {
     "name": "DaizeDong"

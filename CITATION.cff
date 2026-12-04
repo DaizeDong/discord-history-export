@@ -5,8 +5,8 @@ type: software
 authors:
   - alias: DaizeDong
 abstract: "Export authorized Discord guild or channel history through DiscordChatExporter to verified HTML and JSON in a private Git companion. Uses local credential references, stable channel IDs, media-link validation, checksummed manifests and immutable retry attempts, and includes a positional archive organizer. Live Discord access and plugin catalog activation are not proven by the tool."
-version: "1.1.1"
-date-released: "2026-12-02"
+version: "1.2.0"
+date-released: "2026-12-04"
 license: MIT
 repository-code: "https://github.com/DaizeDong/discord-history-export"
 url: "https://github.com/DaizeDong/discord-history-export"

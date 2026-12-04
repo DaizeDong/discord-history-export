@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+
+- The companion is one tree, `layout.json`, with a description on every node; code reaches runs, imports and archives by address through `fleet_guards.runtime.layout`. `storage.contract.json` is gone.
+- Outside exports now live in `data/imports/<id>/` (`export/` and `channels.txt`) and organized archives in `data/archives/<id>/`. Configuration schema 2 moves `data/raw/` and `data/organized/` there; run `config_cli.py migrate`.
+- `DISCORD_HISTORY_EXPORT_DATA_DIR` is retired; point `DISCORD_HISTORY_EXPORT_CONFIG` at the companion root.
+- Run IDs are lowercase letters, digits and hyphens, so two IDs can never name the same folder on a case-insensitive disk.
+
+### Added
+
+- `reorganize.py --import <id>` organizes an import into `data/archives/<id>/` without spelling out three paths.
+
 ## [1.1.1] - 2026-12-02
 
 - README is now available in Simplified Chinese (README_CN.md), with a language switcher at the top of both READMEs.
