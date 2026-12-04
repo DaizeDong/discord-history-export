@@ -26,21 +26,21 @@ Credentials are local references only. Without `--credential-ref`, the token is 
 
 ## Private Storage
 
-Set `DISCORD_HISTORY_EXPORT_DATA_DIR` to exactly `<companion>/data` in a separate PRIVATE Git companion; without it, `fleet_guards.runtime.companion_resolver` discovers the companion. An explicit empty or invalid selection fails without falling back. A missing `data/` is created during execution, never during plan.
+Everything real lives in a separate PRIVATE Git companion. The helper finds it from `--config-dir`, then `DISCORD_HISTORY_EXPORT_CONFIG`, then a proven `discord-history-export-config` sibling, and fails without falling back. [layout.json](../../layout.json) is the companion's tree: code asks `fleet_guards.runtime.layout` for an address such as `runs` or `archives`, and the tree decides the path. `DISCORD_HISTORY_EXPORT_DATA_DIR` is retired; point `DISCORD_HISTORY_EXPORT_CONFIG` at the companion root instead.
 
 Destinations are checked by path only, with no Git, SSH, `gh` or network command:
 
-- The companion is the nearest enclosing `.git` marker (normal and linked worktrees work). It must not contain, or sit inside, this checkout, and a companion named like this repository is refused.
-- The selected root is the companion's `data/`. No symlinks, reparse points or hardlinked files, and no nested repository below the companion root.
-- The runner writes under `data/runs/<run-id>/`; the standalone organizer under `data/organized/<archive-id>/`. Anything else, including `data/organized` itself, is refused before inputs are read.
+- The companion is the root of its own Git worktree (normal and linked worktrees work). It must not contain, or sit inside, this checkout, and a companion named like this repository is refused.
+- No symlinks, reparse points or hardlinked files, and no nested repository below the companion root.
+- The runner writes only inside its `runs` unit (`data/runs/<run-id>/`); the organizer only inside an `archives` unit (`data/archives/<archive-id>/`). Anything else, including `data/archives` itself, is refused before inputs are read.
 - Plan, execute, resume and completed replay check the run tree before reading credentials, probing the exporter or writing; execution rechecks after the exporter probes.
 
-Nothing checks the companion's visibility; it stays PRIVATE because its remote is created PRIVATE before the first real export. The helper never stages, commits or pushes archives. Artifact layout and retention are declared in [storage.contract.json](../../storage.contract.json): keep a retained run whole, including earlier attempts, and retire a run only as a unit.
+Nothing checks the companion's visibility; it stays PRIVATE because its remote is created PRIVATE before the first real export. The helper never stages, commits or pushes archives. Keep a retained run whole, including earlier attempts, and retire a run only as a unit.
 
 ## Export
 
 1. Establish the authorized guild or channel ID, optional ISO date limits, and media preference. A guild export includes all accessible threads.
-2. Run `scripts/export_history.py plan` with `--run-id` and exactly one of `--guild-id`, `--channel-id` or `--target <name>` (a named scope in the companion's `config/targets/`). The exporter path comes from settings unless `--exporter` is passed. Optional arguments are `--credential-ref`, `--after`, `--before`, `--media`, `--resume` and `--config-dir`; a flag wins over the target and the settings. Plan validates the private destination and prints the scope without reading a credential or writing files.
+2. Run `scripts/export_history.py plan` with `--run-id` (lowercase letters, digits and hyphens) and exactly one of `--guild-id`, `--channel-id` or `--target <name>` (a named scope in the companion's `targets` node). The exporter path comes from settings unless `--exporter` is passed. Optional arguments are `--credential-ref`, `--after`, `--before`, `--media`, `--resume` and `--config-dir`; a flag wins over the target and the settings. Plan validates the private destination and prints the scope without reading a credential or writing files.
 3. Run the same arguments with `execute` when export is authorized. The helper probes exporter version/help, establishes credential transport, then exports HTML and JSON sequentially. DCE filenames always retain `[%c]`; `%t` preserves the category or parent channel ID.
 4. Read the run-level `manifest.json`. Only `status: complete` with a zero exit code is success. Quote its HTML/JSON/media counts, actual JSON message count, issues, and private companion. Partial or failed states require a nonzero exit and remain visible.
 
@@ -50,7 +50,7 @@ Every directory inventory must finish successfully. On enumeration errors, resto
 
 ## Existing Raw Archives
 
-Preserve the positional interface: `python scripts/reorganize.py RAW_DIR ORGANIZED_DIR CHANNELS_TXT`. Supply absolute paths from other working directories. `ORGANIZED_DIR` must resolve to `<companion>/data/organized/<archive-id>/` or below.
+An export made elsewhere goes into the companion's `imports` node unchanged: the exporter's output under `data/imports/<id>/export/` and its channel listing as `data/imports/<id>/channels.txt`. Organize it with `python scripts/reorganize.py --import <id>`, which writes `data/archives/<id>/`. The positional interface stays: `python scripts/reorganize.py RAW_DIR ORGANIZED_DIR CHANNELS_TXT`, with absolute paths from other working directories; `ORGANIZED_DIR` must resolve to `<companion>/data/archives/<archive-id>/` or below.
 
 The organizer verifies the supplied formats before copying and refuses collisions. Read [channel identity and receipts](reference/archive-validation.md#channel-identity-and-receipts) for source preservation, manifests, format completeness and rejection rules.
 

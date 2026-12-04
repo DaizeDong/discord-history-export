@@ -10,14 +10,14 @@
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v1.1.1](https://img.shields.io/badge/Version-v1.1.1-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Engine: DiscordChatExporter](https://img.shields.io/badge/Engine-DiscordChatExporter-green)](https://github.com/Tyrrrz/DiscordChatExporter)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
 ## 能做什么，不做什么
 
-这是一个 Claude Code skill，它调用 [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter)，每次导出一个已授权的服务器（guild）或频道，可以按 ISO 日期限定范围，也可以把媒体文件一并下载。导出整个服务器时会带上其中的子区（thread）。导出格式是 HTML 和 JSON，以 Discord ID 作为身份标识，会检查本地媒体链接是否有效，每次运行都写一份带校验和的清单（manifest）。重试会写进新的尝试目录，不会覆盖之前的结果。另有一个按位置传参的整理工具，可以把已有的原始导出按频道 ID 归档。
+这是一个 Claude Code skill，它调用 [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter)，每次导出一个已授权的服务器（guild）或频道，可以按 ISO 日期限定范围，也可以把媒体文件一并下载。导出整个服务器时会带上其中的子区（thread）。导出格式是 HTML 和 JSON，以 Discord ID 作为身份标识，会检查本地媒体链接是否有效，每次运行都写一份带校验和的清单（manifest）。重试会写进新的尝试目录，不会覆盖之前的结果。另有一个整理工具，可以把从别处带进来的导出整理成按频道 ID 归档、经过校验的存档。
 
 它是一次性的归档工具。它不做持续监控，不会越过机器人（bot）的权限去拿数据，也不导出个人账号数据或群组私信；这两类请用 Discord 官方的 **Request my Data**。它从不暂存、提交或推送归档。
 

@@ -1,10 +1,41 @@
 {
   "transitions": [
     {
-      "from": 0, "to": 1, "kind": "transform", "module": "0001_from_legacy.py",
+      "from": 0,
+      "to": 1,
+      "kind": "transform",
+      "module": "0001_from_legacy.py",
       "summary": "Adopt config.schema.json: settings and named targets under config/, the bot token as the discord_token secret, and secrets/ kept out of history; existing runs are untouched",
-      "legacy_markers": ["data/.gitkeep", "data/raw/*/**", "data/runs/*/**", "data/organized/*/**"],
-      "sources": [".gitignore"]
+      "legacy_markers": [
+        "data/.gitkeep",
+        "data/raw/*/**",
+        "data/runs/*/**",
+        "data/organized/*/**"
+      ],
+      "sources": [
+        ".gitignore"
+      ]
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "kind": "layout",
+      "layout": "v2.json",
+      "summary": "Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node",
+      "data_moves": [
+        {
+          "from": "data/raw",
+          "to": "data/imports"
+        },
+        {
+          "from": "data/organized",
+          "to": "data/archives"
+        }
+      ],
+      "data_deletes": [
+        "data/.gitkeep",
+        "secrets/README.md"
+      ]
     }
   ]
 }

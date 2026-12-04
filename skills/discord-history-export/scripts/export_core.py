@@ -30,12 +30,32 @@ def contains(parent, child):
     return child == parent or parent in child.parents
 
 
-def load_resolver():
+_LAYOUTS = {}
+
+
+def companion_layout(companion=None):
+    """The compiled layout.json bound to a companion: explicit, else DISCORD_HISTORY_EXPORT_CONFIG,
+    else the proven sibling. Archive paths come from its addresses; there is no fallback root."""
     try:
-        from fleet_guards.runtime import companion_resolver
+        from fleet_guards.runtime import layout, layout_module
     except ImportError as exc:
         raise ExportError('fleet_guards is not installed; run: pip install -e "$(git config --get fleet.guards)"') from exc
-    return companion_resolver(source_root=SOURCE_ROOT)
+    key = str(companion) if companion else None
+    if key not in _LAYOUTS:
+        try:
+            lay = layout(source_root=SOURCE_ROOT, companion=companion)
+            lay.companion_root()
+        except layout_module().LayoutError as error:
+            raise ExportError("Private companion is not initialized: %s" % error) from None
+        _LAYOUTS[key] = lay
+    return _LAYOUTS[key]
+
+
+def layout_path(lay, address, **params):
+    try:
+        return lay.path(address, **params)
+    except ValueError as error:
+        raise ExportError(str(error)) from None
 
 
 def destination_path(path):
@@ -60,7 +80,7 @@ def _worktree_root(start):
     return None
 
 
-def private_destination(path, *, directory=False, data_root=False):
+def private_destination(path, *, directory=False):
     """Check that a destination sits in a separate companion worktree, by path only.
 
     The companion is the nearest enclosing .git marker and must lie outside this source
@@ -81,8 +101,6 @@ def private_destination(path, *, directory=False, data_root=False):
     root = destination_path(root)
     if contains(SOURCE_ROOT, root) or contains(root, SOURCE_ROOT):
         raise ExportError("The tool's consumer worktree cannot also be the DATA companion.")
-    if data_root and target != root / "data":
-        raise ExportError("Select the companion's data/ directory declared in storage.contract.json.")
     if root.name.lower() == SKILL:
         raise ExportError("A source repository cannot also be the DATA companion.")
     if directory and target.is_file():
@@ -94,30 +112,22 @@ def enumeration_error(error):
     raise ExportError("Directory enumeration failed. Restore directory access and retry.") from error
 
 
-# Archive owners from storage.contract.json and the companion-relative prefix each one
-# owns. Every archive output must lie at or below <companion>/<prefix>/<archive-id>/.
-ARCHIVE_LAYOUTS = {
-    "standalone_archive": ("data", "organized"),
-    "runs": ("data", "runs"),
-}
-
-
-def authorize_archive(path, artifact_id, *, directory=False):
+def authorize_archive(path, address, *, directory=False):
     """Check a concrete archive output by path before any creation.
 
-    The resolved destination must sit inside one archive directory of its owner's
-    declared layout, e.g. <companion>/data/organized/<archive-id>/ for the standalone
-    organizer. The check is lexical on the resolved path; no git subprocess runs.
+    The resolved destination must be owned by the layout node `address` (an each-group such as
+    `archives` or `runs`) or by one of its parts, in the companion that encloses it. The check is
+    lexical on the resolved path; no git subprocess runs.
     """
-    prefix = ARCHIVE_LAYOUTS.get(artifact_id)
-    if prefix is None:
-        raise ExportError(f"Unknown archive artifact {artifact_id!r}; no layout is declared for it.")
-    lexical = Path(path).expanduser().absolute()
-    target, root = private_destination(lexical, directory=directory)
-    parts = target.relative_to(root).parts
-    if len(parts) <= len(prefix) or tuple(p.lower() for p in parts[:len(prefix)]) != prefix:
-        raise ExportError(f"The {artifact_id} artifact must be written beneath "
-                          f"<companion>/{'/'.join(prefix)}/<archive-id>/. Select a path in that layout.")
+    target, root = private_destination(Path(path).expanduser().absolute(), directory=directory)
+    lay = companion_layout(root)
+    owner = lay.owner(target)
+    node = lay.node(owner[0]) if owner else None
+    while node is not None and node.address != address:
+        node = node.parent
+    if node is None:
+        unit = lay.node(address).template
+        raise ExportError(f"Archive output must be written beneath <companion>/{unit}/. Select a path in that layout.")
     if not directory and target.is_dir():
         raise ExportError("A file archive destination is an existing directory.")
     return target
@@ -141,21 +151,14 @@ def private_topology(path, *, directory=False):
     return target, root
 
 
-def resolve_data_dir():
-    resolver = load_resolver()
-    selected = os.environ.get("DISCORD_HISTORY_EXPORT_DATA_DIR")
-    if selected is not None:
-        if not selected.strip():
-            raise ExportError("DISCORD_HISTORY_EXPORT_DATA_DIR is empty. Select a directory in a private Git companion.")
-        # The shared resolver requires the directory to exist; a writer may create data/ in a checked companion.
-        return private_destination(selected, directory=True, data_root=True)
-    try:
-        path = resolver.resolve_data_dir(SKILL)
-    except RuntimeError:
-        raise ExportError("Private DATA is not initialized. Set DISCORD_HISTORY_EXPORT_DATA_DIR to a directory in a private Git companion.") from None
-    if path is None:
-        raise ExportError("Private DATA is not initialized. Set DISCORD_HISTORY_EXPORT_DATA_DIR to a directory in a private Git companion.")
-    return private_destination(path, directory=True, data_root=True)
+def resolve_companion(companion=None):
+    """(layout, companion root) after checking the root is a separate Git worktree, by path only."""
+    lay = companion_layout(companion)
+    root = Path(lay.companion_root())
+    target, found = private_destination(root, directory=True)
+    if found != target:
+        raise ExportError("The companion must be the root of its own Git worktree.")
+    return lay, target
 
 
 def files_under(root):
@@ -694,8 +697,8 @@ def validate_channel_sets(entries, *, require_both=False):
     return json_ids
 
 
-def organize(raw, destination, channels_file, *, artifact_id='standalone_archive'):
-    destination = authorize_archive(destination, artifact_id, directory=True)
+def organize(raw, destination, channels_file, *, address='archives'):
+    destination = authorize_archive(destination, address, directory=True)
     raw = Path(raw).resolve()
     destination, companion = private_topology(destination, directory=True)
     if contains(raw, destination) or contains(destination, raw):
@@ -717,7 +720,7 @@ def organize(raw, destination, channels_file, *, artifact_id='standalone_archive
     index += "\n\n" + json.dumps(manifest["summary"], sort_keys=True) + "\n"
     output["INDEX.md"] = index.encode("utf-8")
     for relative in output:
-        authorize_archive(destination / relative, artifact_id)
+        authorize_archive(destination / relative, address)
     if destination.exists():
         existing = {p.relative_to(destination).as_posix(): p.read_bytes() for p in files_under(destination)}
         if existing:
@@ -727,9 +730,9 @@ def organize(raw, destination, channels_file, *, artifact_id='standalone_archive
         if any(destination.iterdir()):
             raise ExportError("Existing output contains unrelated directories. Choose an empty destination.")
     for relative, content in output.items():
-        path = authorize_archive(destination / relative, artifact_id)
+        path = authorize_archive(destination / relative, address)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path = authorize_archive(path, artifact_id)
+        path = authorize_archive(path, address)
         with path.open("xb") as stream:
             stream.write(content)
     return manifest

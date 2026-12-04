@@ -19,7 +19,7 @@
     }
   },
   "x-config": {
-    "schema_version": 1,
+    "schema_version": 2,
     "skill": "discord-history-export",
     "discovery": {
       "env": "DISCORD_HISTORY_EXPORT_CONFIG",
@@ -27,25 +27,19 @@
     },
     "documents": {
       "settings": {
-        "artifact": "config-settings"
+        "node": "settings"
       },
       "targets": {
-        "artifact": "config-targets"
+        "node": "targets"
       }
     },
     "secrets": {
       "discord_token": {
         "sources": [
           "env:DISCORD_BOT_TOKEN",
-          "artifact:config-secrets#DISCORD_BOT_TOKEN"
+          "node:bot-token#DISCORD_BOT_TOKEN"
         ],
         "description": "The authorized bot token, used when export_history.py runs without --credential-ref"
-      }
-    },
-    "env": {
-      "DISCORD_HISTORY_EXPORT_DATA_DIR": {
-        "type": "string",
-        "description": "Exactly <companion>/data; selects where runs and organized archives are written, and its parent is taken as the configuration root."
       }
     },
     "commands": {

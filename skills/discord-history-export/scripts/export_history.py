@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export_core import (ExportError, NUMERIC_ID, authorize_archive, contains, digest, files_under,
-                         inspect_archive, json_bytes, organize, private_topology, resolve_data_dir,
+                         inspect_archive, json_bytes, organize, private_topology, resolve_companion, layout_path,
                          summarize, validate_channel_sets)
 import skill_config
 
@@ -59,7 +59,7 @@ def parse_args(argv=None):
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--guild-id")
     scope.add_argument("--channel-id")
-    scope.add_argument("--target", help="a named scope from the companion's config/targets/<name>.json")
+    scope.add_argument("--target", help="a named scope from the companion's targets node")
     parser.add_argument("--after")
     parser.add_argument("--before")
     parser.add_argument("--media", action="store_true", help="overrides settings /export/media and the target")
@@ -72,6 +72,7 @@ def settle(args, cfg):
     """The run's arguments after the configuration fills what the command line left out."""
     given = vars(args)
     settled = argparse.Namespace(action=args.action, run_id=args.run_id, resume=given.get("resume", False),
+                                 config_dir=given.get("config_dir"),
                                  guild_id=given.get("guild_id"), channel_id=given.get("channel_id"),
                                  after=given.get("after"), before=given.get("before"),
                                  credential_ref=given.get("credential_ref", SECRET_REF),
@@ -82,7 +83,7 @@ def settle(args, cfg):
     if "target" in given:
         target = cfg.collection("targets").get(args.target)
         if target is None:
-            raise ExportError("No target named %s. Add config/targets/%s.json in the companion, or pass "
+            raise ExportError("No target named %s. Add it with config_cli.py set targets:%s, or pass "
                               "--guild-id or --channel-id." % (args.target, args.target))
         setattr(settled, target["kind"] + "_id", target["id"])
         settled.after = given.get("after", target["after"])
@@ -90,8 +91,8 @@ def settle(args, cfg):
         if "media" not in given and target["media"] is not None:
             media = target["media"]
     settled.media = bool(media)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", settled.run_id) or settled.run_id.endswith("."):
-        raise ExportError("Run ID must be one safe filename component without traversal or a trailing dot.")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", settled.run_id):
+        raise ExportError("Run ID must be 1 to 80 lowercase letters, digits or hyphens, starting with a letter or digit.")
     if settled.run_id.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}:
         raise ExportError("Run ID cannot be a reserved device filename.")
     if not NUMERIC_ID.fullmatch(settled.guild_id or settled.channel_id):
@@ -287,10 +288,10 @@ def partial_entries(raw, run):
 
 def execute(args, cfg):
     config = configuration(args)
-    data, root = resolve_data_dir()
-    run, run_root = private_topology(data / "runs" / args.run_id, directory=True)
-    if not contains(data, run):
-        raise ExportError("Run directory escapes the private DATA root.")
+    lay, root = resolve_companion(args.config_dir)
+    run, run_root = private_topology(layout_path(lay, "runs", run=args.run_id), directory=True)
+    if not contains(root, run):
+        raise ExportError("Run directory escapes the private companion.")
     if run_root != root:
         raise ExportError("Output is inside a nested Git repository. Select a path in the companion itself.")
     companion = root.name
@@ -356,7 +357,7 @@ def execute(args, cfg):
         private_topology(raw, directory=True)
         entries = inspect_archive(raw)
         validate_formats(entries, config)
-        organized_manifest = organize(raw, organized, channels, artifact_id='runs')
+        organized_manifest = organize(raw, organized, channels, address='runs')
         rebased = []
         for entry in organized_manifest["artifacts"]:
             entry = dict(entry)

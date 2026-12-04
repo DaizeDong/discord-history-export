@@ -1,0 +1,117 @@
+{
+  "layout_version": 2,
+  "skill": "discord-history-export",
+  "companion": {
+    "config": {
+      "nodes": {
+        "settings": {
+          "path": "settings.json",
+          "format": "json",
+          "description": "How this machine runs the exporter (path, parallelism, timeout) and the default media choice; overrides only."
+        },
+        "targets": {
+          "path": "targets",
+          "entry": "{target}.json",
+          "params": {
+            "target": "[a-z0-9][a-z0-9-]*"
+          },
+          "format": "json",
+          "description": "Named, authorized export scopes, one file each, chosen with --target <name>."
+        }
+      }
+    },
+    "secrets": {
+      "nodes": {
+        "bot-token": {
+          "path": "secrets.env",
+          "format": "text",
+          "writer": "owner",
+          "track": "local",
+          "recovery": "credential-store",
+          "description": "The authorized bot token as one KEY=value line; read only by execute, never printed."
+        }
+      }
+    },
+    "data": {
+      "nodes": {
+        "runs": {
+          "path": "runs",
+          "each": "{run}",
+          "params": {
+            "run": "[a-z0-9][a-z0-9-]{0,79}"
+          },
+          "protect": true,
+          "description": "One folder per export run, kept or retired whole: its frozen scope, its receipts and every attempt.",
+          "nodes": {
+            "run-scope": {
+              "path": "run.json",
+              "format": "json",
+              "description": "The frozen scope, date limits, media choice, exporter and credential reference; a run ID never changes scope."
+            },
+            "run-manifest": {
+              "path": "manifest.json",
+              "format": "json",
+              "description": "Status, current attempt, issues, counts and a size and SHA-256 receipt for every file in the run."
+            },
+            "run-attempts": {
+              "path": "attempts",
+              "type": "tree",
+              "description": "One numbered folder per attempt: channel listing, raw HTML and JSON, and the organized archive with its index."
+            }
+          }
+        },
+        "imports": {
+          "path": "imports",
+          "each": "{import}",
+          "params": {
+            "import": "[a-z0-9][a-z0-9-]*"
+          },
+          "writer": "importer",
+          "description": "Exports made elsewhere and brought in unchanged; often the only copy, so kept until an archive built from them is verified and nothing needs them.",
+          "nodes": {
+            "import-channels": {
+              "path": "channels.txt",
+              "format": "text",
+              "writer": "importer",
+              "description": "The channel listing that came with the export: one 'ID | name' line per channel."
+            },
+            "import-export": {
+              "path": "export",
+              "type": "tree",
+              "writer": "importer",
+              "description": "The exporter's HTML and JSON output exactly as received, in its own folder structure."
+            }
+          },
+          "protect": true
+        },
+        "archives": {
+          "path": "archives",
+          "each": "{archive}",
+          "params": {
+            "archive": "[a-z0-9][a-z0-9-]*"
+          },
+          "protect": true,
+          "description": "Verified archives organized from an import, one folder each.",
+          "nodes": {
+            "archive-manifest": {
+              "path": "manifest.json",
+              "format": "json",
+              "description": "Input root, channel map hash, channels and a receipt for every archived file."
+            },
+            "archive-index": {
+              "path": "INDEX.md",
+              "format": "md",
+              "description": "Links to every channel's HTML and JSON for a reader opening the archive from disk."
+            },
+            "archive-files": {
+              "path": "archive",
+              "type": "tree",
+              "description": "The organized HTML, JSON and media, with the exporter's ID folders and filenames kept."
+            }
+          }
+        }
+      }
+    },
+    "optional": []
+  }
+}

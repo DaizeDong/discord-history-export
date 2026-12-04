@@ -10,14 +10,14 @@ Export authorized Discord history to verified HTML and JSON archives in a privat
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
 [![Version: v1.1.1](https://img.shields.io/badge/Version-v1.1.1-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
-[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Config Schema: v2](https://img.shields.io/badge/Config%20Schema-v2-informational)](CONFIG.md)
 [![Engine: DiscordChatExporter](https://img.shields.io/badge/Engine-DiscordChatExporter-green)](https://github.com/Tyrrrz/DiscordChatExporter)
 [![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
 <!-- /generated:badges -->
 
 ## What It Is and Isn't
 
-A Claude Code skill that drives [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for one authorized guild or channel, with optional ISO date limits and downloaded media. Guild exports include threads. It exports HTML and JSON, keeps Discord IDs as identity, validates local media links and writes a checksummed manifest per run. Retries go into new attempts and never overwrite earlier ones. A positional organizer also files existing raw exports by channel ID.
+A Claude Code skill that drives [DiscordChatExporter](https://github.com/Tyrrrz/DiscordChatExporter) for one authorized guild or channel, with optional ISO date limits and downloaded media. Guild exports include threads. It exports HTML and JSON, keeps Discord IDs as identity, validates local media links and writes a checksummed manifest per run. Retries go into new attempts and never overwrite earlier ones. An organizer also turns an export brought in from elsewhere into a verified archive filed by channel ID.
 
 It is a one-shot archive helper. It does not monitor continuously, reach beyond the bot's permissions, or export personal account data or group DMs; use Discord's official **Request my Data** for those. It never stages, commits or pushes archives.
 

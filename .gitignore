@@ -50,7 +50,7 @@ organized_json/
 !skills/**/*.json
 # the data-boundary manifest must be tracked, or the hook's data_boundary check is a silent no-op on fresh clones
 !.dataclass.json
-!storage.contract.json
+!layout.json
 !.skill-profile.json
 !config.schema.json
 channels.txt

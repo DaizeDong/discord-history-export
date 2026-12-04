@@ -1,6 +1,6 @@
 # Configuration
 
-Everything discord-history-export reads from its private companion. The schema is [config.schema.json](config.schema.json); the blocks below are generated from it, the storage contract and the migrations, and the prose around them covers workflows.
+Everything discord-history-export reads from its private companion. The schema is [config.schema.json](config.schema.json); the blocks below are generated from it, [layout.json](layout.json) and the migrations, and the prose around them covers workflows.
 
 To upgrade a companion after a release, run `python skills/discord-history-export/scripts/config_cli.py migrate`, read the plan, then rerun it with `--apply` and commit in the companion.
 
@@ -78,19 +78,18 @@ Resolved only inside a run, first present source first; never printed.
 
 | Secret | Sources in Order | Description |
 |---|---|---|
-| `discord_token` | `env:DISCORD_BOT_TOKEN`, `artifact:config-secrets#DISCORD_BOT_TOKEN` | The authorized bot token, used when export_history.py runs without --credential-ref |
+| `discord_token` | `env:DISCORD_BOT_TOKEN`, `node:bot-token#DISCORD_BOT_TOKEN` | The authorized bot token, used when export_history.py runs without --credential-ref |
 <!-- /generated:config-secrets -->
 
 ## Environment
 
 <!-- generated:config-env -->
-| Variable | Type | Description |
-|---|---|---|
-| `DISCORD_HISTORY_EXPORT_DATA_DIR` | string | Exactly <companion>/data; selects where runs and organized archives are written, and its parent is taken as the configuration root. |
+No runtime variables beyond the field overrides above.
 <!-- /generated:config-env -->
 
 ## Versions
 
 <!-- generated:config-versions -->
 - Schema 1 (transform): Adopt config.schema.json: settings and named targets under config/, the bot token as the discord_token secret, and secrets/ kept out of history; existing runs are untouched.
+- Schema 2 (layout): Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node.
 <!-- /generated:config-versions -->
