@@ -75,6 +75,12 @@
               "writer": "importer",
               "description": "The channel listing that came with the export: one 'ID | name' line per channel."
             },
+            "import-index": {
+              "path": "INDEX.organized.md",
+              "format": "md",
+              "writer": "importer",
+              "description": "Optional folder map that came with the export, listing each channel's category, type, file count and folder; kept as received."
+            },
             "import-export": {
               "path": "export",
               "type": "tree",

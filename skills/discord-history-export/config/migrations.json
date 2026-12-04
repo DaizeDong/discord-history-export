@@ -21,7 +21,7 @@
       "to": 2,
       "kind": "layout",
       "layout": "v2.json",
-      "summary": "Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node",
+      "summary": "Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports with everything in each import folder, including its INDEX.organized.md folder map, and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node",
       "data_moves": [
         {
           "from": "data/raw",

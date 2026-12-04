@@ -91,5 +91,5 @@ No runtime variables beyond the field overrides above.
 
 <!-- generated:config-versions -->
 - Schema 1 (transform): Adopt config.schema.json: settings and named targets under config/, the bot token as the discord_token secret, and secrets/ kept out of history; existing runs are untouched.
-- Schema 2 (layout): Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node.
+- Schema 2 (layout): Adopt layout.json: runs stay in data/runs; raw imports move from data/raw to data/imports with everything in each import folder, including its INDEX.organized.md folder map, and organized archives from data/organized to data/archives; secrets/README.md and data/.gitkeep go, since the generated README lists every node.
 <!-- /generated:config-versions -->

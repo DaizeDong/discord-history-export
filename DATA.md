@@ -19,6 +19,7 @@ Generated from `layout.json`. Code asks for an address; the tree decides the pat
     - `attempts/` `run-attempts`: One numbered folder per attempt: channel listing, raw HTML and JSON, and the organized archive with its index.
   - `imports/{import}/` `imports`: Exports made elsewhere and brought in unchanged; often the only copy, so kept until an archive built from them is verified and nothing needs them (written by the importer; protected).
     - `channels.txt` `import-channels`: The channel listing that came with the export: one 'ID \| name' line per channel (written by the importer).
+    - `INDEX.organized.md` `import-index`: Optional folder map that came with the export, listing each channel's category, type, file count and folder; kept as received (written by the importer).
     - `export/` `import-export`: The exporter's HTML and JSON output exactly as received, in its own folder structure (written by the importer).
   - `archives/{archive}/` `archives`: Verified archives organized from an import, one folder each (protected).
     - `manifest.json` `archive-manifest`: Input root, channel map hash, channels and a receipt for every archived file.
