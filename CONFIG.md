@@ -13,7 +13,7 @@ Only the exporter path must be set. Everything else has a default, and a run's s
 ## First Setup
 
 <!-- generated:config-setup -->
-Discovery: `--config-dir`, then `DISCORD_HISTORY_EXPORT_CONFIG`, then `DISCORD_HISTORY_EXPORT_DATA_DIR` when it ends in `data`, then a proven sibling `discord-history-export-config`.
+Discovery: `--config-dir`, then `DISCORD_HISTORY_EXPORT_CONFIG`, then a proven sibling `discord-history-export-config`; `DISCORD_HISTORY_EXPORT_DATA_DIR` is retired and refused.
 
 ```bash
 python skills/discord-history-export/scripts/config_cli.py init --config-dir <private-clone>
